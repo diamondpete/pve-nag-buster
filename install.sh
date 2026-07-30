@@ -196,24 +196,9 @@ SCRIPT="$(basename "$0")"
 # disable license nag: https://johnscs.com/remove-proxmox51-subscription-notice/
 
 echo "$SCRIPT: Removing Nag ..."
-awk '
-/res.data.status.toLowerCase\(\) !== '\''active'\''/ {
-    inblock = 1
-}
-inblock && /return;/ {
-    hasreturn = 1
-}
-inblock && /Ext\.Msg\.show/ {
-    if (!hasreturn) {
-        print "                        return;";
-        hasreturn = 1
-    }
-    inblock = 0
-}
-{
-    print
-}
-' "$NAGFILE" > "$NAGFILE.tmp" && mv "$NAGFILE.tmp" "$NAGFILE"
+# Neutralise the subscription check instead of returning early: Proxmox.Utils
+# .checked_command must still reach the "else" branch so that orig_cmd() runs.
+sed -i "s/res\.data\.status\.toLowerCase() !== 'active'/res.false/g" "$NAGFILE"
 systemctl restart pveproxy.service
 
 # disable paid repo list
